@@ -132,6 +132,17 @@
       cursor: pointer;
     }
     #setupErr { display: none; margin-top: 10px; color: #f87171; font-size: 14px; }
+    #setup .step { display: none; }
+    #setup[data-step="install"] .step-install,
+    #setup[data-step="key"] .step-key { display: block; }
+    #setup .how { display: none; margin: 4px 0 0; color: #e2e8f0; font-size: 15px; line-height: 1.5; }
+    #setup .how b { color: #fff; }
+    #setup .link {
+      margin-top: 14px; width: auto; min-height: 0; padding: 6px 10px;
+      background: none; color: #93c5fd; font-size: 14px; font-weight: 600;
+    }
+    #setup .done { color: #86efac; }
+    body.setup-install #installBtn { display: none !important; }
     body.setup-open #installBtn { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.35); }
   </style>
 </head>
@@ -147,11 +158,22 @@
     <div class="card">
       <img class="logo" src="icon-192.png" alt="">
       <h1>ComfortCalc</h1>
+      <!-- Step 1 in a browser tab: install the app first -->
+      <div class="step step-install">
+        <p class="msg" id="installMsg">Install ComfortCalc on this device first. Then enter your product key in the app.</p>
+        <button type="button" id="installMain" onclick="installApp()" style="display:none">Install ComfortCalc</button>
+        <p class="how" id="howIos">Tap <b>Share</b> <span aria-hidden="true">⬆︎</span> at the top of Safari, then <b>Add to Home Screen</b>. Open ComfortCalc from the home screen.</p>
+        <p class="how" id="howOther">Click the <b>install</b> icon at the right end of the address bar (or the browser menu → <b>Install ComfortCalc</b>). Already installed? Open ComfortCalc from your desktop or Start menu.</p>
+        <button type="button" class="link" onclick="showStep('key')">Use it in this browser instead</button>
+      </div>
+      <!-- Step 2: the product key (in the installed app, this is the first screen) -->
+      <div class="step step-key">
       <p class="msg">Enter your product key to open ComfortCalc.</p>
       <input id="keyInput" type="text" placeholder="CC-XXXX-XXXX-XXXX" maxlength="17" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
       <div id="setupErr">Keys look like CC-XXXX-XXXX-XXXX.</div>
       <button type="submit">Open ComfortCalc</button>
       <p class="help">Ask your manager for a key. It is saved on this device only, so you only enter it once.</p>
+      </div>
     </div>
   </form>
 
@@ -192,11 +214,33 @@
           inp.value = [k.slice(0, 2), k.slice(2, 6), k.slice(6, 10), k.slice(10, 14)].filter(Boolean).join('-');
           document.getElementById('setupErr').style.display = 'none';
         });
-        setTimeout(() => inp.focus(), 0);
         if (key) document.getElementById('keyInput').value = key;
+        // In a browser tab with no key yet: install the app first
+        showStep(!key && !isInstalledApp() ? 'install' : 'key');
         return;
       }
       document.getElementById('app').src = APP_URL + '?key=' + encodeURIComponent(key);
+    }
+
+    // Running as the installed app (its own window / home-screen icon)?
+    function isInstalledApp() {
+      return ['standalone', 'window-controls-overlay', 'fullscreen', 'minimal-ui']
+        .some(m => window.matchMedia('(display-mode: ' + m + ')').matches) || navigator.standalone === true;
+    }
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let howTimer = null;
+    function showStep(step) {
+      document.getElementById('setup').dataset.step = step;
+      document.body.classList.toggle('setup-install', step === 'install');
+      if (step === 'key') { setTimeout(() => document.getElementById('keyInput').focus(), 0); return; }
+      if (isIos) { document.getElementById('howIos').style.display = 'block'; return; }
+      // Chrome / Edge offer the install a moment after the page loads; if
+      // they don't (already installed, or another browser), say how
+      clearTimeout(howTimer);
+      howTimer = setTimeout(() => {
+        if (!installEvent) document.getElementById('howOther').style.display = 'block';
+      }, 2500);
     }
 
     function saveLink(e) {
@@ -247,10 +291,17 @@
       e.preventDefault();
       installEvent = e;
       document.getElementById('installBtn').style.display = 'block';
+      document.getElementById('installMain').style.display = 'block';
+      document.getElementById('howOther').style.display = 'none';
     });
     window.addEventListener('appinstalled', () => {
       installEvent = null;
       document.getElementById('installBtn').style.display = 'none';
+      document.getElementById('installMain').style.display = 'none';
+      document.getElementById('howOther').style.display = 'none';
+      const m = document.getElementById('installMsg');
+      m.classList.add('done');
+      m.textContent = 'ComfortCalc is installed. Open it from your desktop, Start menu or home screen, and enter your product key there.';
     });
     async function installApp() {
       if (!installEvent) return;
@@ -258,6 +309,7 @@
       await installEvent.userChoice.catch(() => null);
       installEvent = null;
       document.getElementById('installBtn').style.display = 'none';
+      document.getElementById('installMain').style.display = 'none';
     }
 
     start();
