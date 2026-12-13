@@ -63,45 +63,56 @@
       display: none;
       position: fixed;
       inset: 0;
+      z-index: 5;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      font: 16px -apple-system, "Segoe UI", system-ui, sans-serif;
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 30% 20%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
       color: #e2e8f0;
     }
     #setup .card {
       width: 100%;
-      max-width: 560px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-    }
-    #setup h1 { margin: 0 0 8px; font-size: 24px; }
-    #setup p { margin: 0 0 16px; color: #94a3b8; line-height: 1.45; }
-    #setup input {
+      max-width: 440px;
       box-sizing: border-box;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 22px;
+      padding: 30px 26px;
+      text-align: center;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+    }
+    #setup .logo { width: 72px; height: 72px; border-radius: 18px; }
+    #setup h1 { margin: 12px 0 6px; font-size: 26px; color: #fff; }
+    #setup .msg { margin: 0 0 18px; color: #cbd5e1; font-size: 16px; line-height: 1.45; }
+    #setup input {
       width: 100%;
-      padding: 14px;
+      box-sizing: border-box;
+      min-height: 56px;
+      padding: 0 14px;
       border-radius: 12px;
       border: 1px solid #334155;
-      background: #0f172a;
-      color: #e2e8f0;
-      font: inherit;
-    }
-    #setup button {
-      margin-top: 14px;
-      width: 100%;
-      min-height: 48px;
-      border: 0;
-      border-radius: 12px;
-      background: #2563eb;
+      background: #020617;
       color: #fff;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
+      font: 700 22px ui-monospace, Menlo, Consolas, monospace;
+      letter-spacing: 2px;
+      text-align: center;
     }
+    #setup input:focus { outline: none; border-color: #38bdf8; }
+    #setup button {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 54px;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      background: linear-gradient(180deg, #e0691a 0%, #cc5500 100%);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    #setup .help { margin: 14px 0 0; color: #94a3b8; font-size: 13px; line-height: 1.45; }
     /* Install button: only shown in a browser tab when Chrome offers to
        install this page as an app (hidden once installed) */
     #installBtn {
@@ -121,6 +132,7 @@
       cursor: pointer;
     }
     #setupErr { display: none; margin-top: 10px; color: #f87171; font-size: 14px; }
+    body.setup-open #installBtn { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.35); }
   </style>
 </head>
 <body>
@@ -133,11 +145,13 @@
 
   <form id="setup" onsubmit="saveLink(event)">
     <div class="card">
+      <img class="logo" src="icon-192.png" alt="">
       <h1>ComfortCalc</h1>
-      <p>Enter your product key. It is saved on this device only, so you only do this once.</p>
-      <input id="keyInput" type="text" placeholder="CC-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
-      <div id="setupErr">That doesn't look like a product key. It looks like CC-XXXX-XXXX-XXXX.</div>
+      <p class="msg">Enter your product key to open ComfortCalc.</p>
+      <input id="keyInput" type="text" placeholder="CC-XXXX-XXXX-XXXX" maxlength="17" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+      <div id="setupErr">Keys look like CC-XXXX-XXXX-XXXX.</div>
       <button type="submit">Open ComfortCalc</button>
+      <p class="help">Ask your manager for a key. It is saved on this device only, so you only enter it once.</p>
     </div>
   </form>
 
@@ -166,6 +180,19 @@
       if (params.has('setup') || !key) {
         document.getElementById('frameWrap').style.display = 'none';
         document.getElementById('setup').style.display = 'flex';
+        document.body.classList.add('setup-open');
+        const inp = document.getElementById('keyInput');
+        inp.addEventListener('input', () => {
+          document.getElementById('setupErr').style.display = 'none';
+          const whole = cleanKey(inp.value); // a pasted key or whole link
+          if (whole) { inp.value = whole; return; }
+          let k = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (k.length > 2 && k.indexOf('CC') !== 0) k = 'CC' + k;
+          k = k.slice(0, 14);
+          inp.value = [k.slice(0, 2), k.slice(2, 6), k.slice(6, 10), k.slice(10, 14)].filter(Boolean).join('-');
+          document.getElementById('setupErr').style.display = 'none';
+        });
+        setTimeout(() => inp.focus(), 0);
         if (key) document.getElementById('keyInput').value = key;
         return;
       }
