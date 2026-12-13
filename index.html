@@ -299,9 +299,8 @@
       document.getElementById('installBtn').style.display = 'none';
       document.getElementById('installMain').style.display = 'none';
       document.getElementById('howOther').style.display = 'none';
-      const m = document.getElementById('installMsg');
-      m.classList.add('done');
-      m.textContent = 'ComfortCalc is installed. Open it from your desktop, Start menu or home screen, and enter your product key there.';
+      // Chrome moves this page into the new app window: go straight on to the key
+      if (document.getElementById('setup').dataset.step === 'install') showStep('key');
     });
     async function installApp() {
       if (!installEvent) return;
