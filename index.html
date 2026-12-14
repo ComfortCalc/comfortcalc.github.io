@@ -115,22 +115,38 @@
     #setup .help { margin: 14px 0 0; color: #94a3b8; font-size: 13px; line-height: 1.45; }
     /* Install button: only shown in a browser tab when Chrome offers to
        install this page as an app (hidden once installed) */
+    /* Floating "Install ComfortCalc app": 1.5 in (144px) up so it clears
+       ComfortCalc's Good · Better · Best button. × hides it for this visit
+       only; it comes back next time until the app is installed. */
     #installBtn {
       display: none;
       position: fixed;
       right: 16px;
-      bottom: 16px;
+      bottom: calc(16px + 144px);
       z-index: 10;
-      min-height: 44px;
-      padding: 0 18px;
-      border: 0;
+      align-items: center;
       border-radius: 999px;
       background: #2563eb;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    #installBtn button {
+      min-height: 44px;
+      border: 0;
+      background: none;
       color: #fff;
       font: 700 15px -apple-system, "Segoe UI", system-ui, sans-serif;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
       cursor: pointer;
     }
+    #installGo { padding: 0 8px 0 18px; }
+    #installX {
+      width: 44px;
+      font-size: 20px !important;
+      line-height: 1;
+      opacity: .85;
+      border-left: 1px solid rgba(255, 255, 255, 0.3) !important;
+      border-radius: 0 999px 999px 0;
+    }
+    #installX:hover { opacity: 1; }
     #setupErr { display: none; margin-top: 10px; color: #f87171; font-size: 14px; }
     #setup .step { display: none; }
     #setup[data-step="install"] .step-install,
@@ -152,7 +168,7 @@
     <iframe id="app" title="ComfortCalc" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
   </div>
 
-  <button id="installBtn" type="button" onclick="installApp()">Install ComfortCalc app</button>
+  <div id="installBtn"><button id="installGo" type="button" onclick="installApp()">Install ComfortCalc app</button><button id="installX" type="button" onclick="dismissInstall()" aria-label="Close">×</button></div>
 
   <form id="setup" onsubmit="saveLink(event)">
     <div class="card">
@@ -290,7 +306,7 @@
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       installEvent = e;
-      document.getElementById('installBtn').style.display = 'block';
+      if (!installDismissed) document.getElementById('installBtn').style.display = 'flex';
       document.getElementById('installMain').style.display = 'block';
       document.getElementById('howOther').style.display = 'none';
     });
@@ -302,6 +318,13 @@
       // Chrome moves this page into the new app window: go straight on to the key
       if (document.getElementById('setup').dataset.step === 'install') showStep('key');
     });
+    // × on the floating button: gone for this visit only (not saved), so it
+    // shows again the next time they open ComfortCalc in the browser
+    let installDismissed = false;
+    function dismissInstall() {
+      installDismissed = true;
+      document.getElementById('installBtn').style.display = 'none';
+    }
     async function installApp() {
       if (!installEvent) return;
       installEvent.prompt();
