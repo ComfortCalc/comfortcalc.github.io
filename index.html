@@ -215,6 +215,17 @@
       const params = new URLSearchParams(location.search);
       let key = '';
       try { key = cleanKey(localStorage.getItem(KEY_STORE)); } catch (e) {}
+      // Invite email link (comfortcalc.ca/?key=CC-...): save that key on this
+      // device and take it out of the address bar, so it isn't bookmarked or
+      // installed with the key in it
+      const linkKey = cleanKey(location.search);
+      if (linkKey) {
+        key = linkKey;
+        try { localStorage.setItem(KEY_STORE, key); localStorage.removeItem('cc_web_link'); } catch (e) {}
+        params.delete('key'); params.delete('k');
+        const rest = params.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+      }
       if (params.has('setup') || !key) {
         document.getElementById('frameWrap').style.display = 'none';
         document.getElementById('setup').style.display = 'flex';
